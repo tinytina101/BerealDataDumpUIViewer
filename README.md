@@ -1,5 +1,7 @@
 # BeReal Memory Dump
 
+Access it: https://tinytina101.github.io/BerealDataDumpUIViewer/
+
 A static, client-side viewer for an unzipped BeReal data export. The app reads your selected folder in the browser; it has no backend and does not upload photos or JSON.
 
 ## Use
