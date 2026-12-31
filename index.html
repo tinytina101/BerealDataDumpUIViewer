@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fbfaf8">
+    <title>BeReal Memory Dump</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="app-sidebar">
+        <div class="sidebar-head">
+          <a class="wordmark" href="#" aria-label="BeReal Memory Dump home">
+            <span class="wordmark-text">BeReal Memory Dump</span>
+          </a>
+          <button id="sidebar-toggle" class="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-controls="app-sidebar" aria-expanded="true" title="Collapse sidebar">‹</button>
+        </div>
+        <div class="sidebar-label">YOUR SPACE</div>
+        <button class="nav-item active" type="button" data-action="today">
+          <span class="nav-icon">⌂</span><span class="nav-text">Memory calendar</span>
+        </button>
+        <button class="nav-item" type="button" data-action="import">
+          <span class="nav-icon">＋</span><span class="nav-text">Import an archive</span>
+        </button>
+        <div class="sidebar-rule"></div>
+        <div class="sidebar-label">ARCHIVE</div>
+        <div id="archive-years" class="archive-years">
+          <p class="sidebar-empty">Your years will show up here.</p>
+        </div>
+        <div class="sidebar-spacer"></div>
+        <button id="open-settings" class="sidebar-settings" type="button" aria-label="Settings" title="Settings">⚙</button>
+        <div class="privacy-note"><span class="privacy-dot"></span><span class="privacy-text">Your photos stay on this device</span></div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Personal</span><span class="crumb-sep">/</span><strong>BeReal Memory calendar</strong></div>
+          <button class="mobile-settings" id="open-settings-mobile" type="button" aria-label="Settings" title="Settings">⚙</button>
+          <button class="top-import" type="button" data-action="import"><span aria-hidden="true">＋</span><span class="top-import-label">Import archive</span></button>
+        </header>
+        <section class="page-content">
+          <div class="page-heading">
+            <div>
+              <h1 id="page-greeting">Hi there</h1>
+              <p class="page-subtitle">From your BeReal data folder.</p>
+            </div>
+            <div class="archive-stats" id="archive-stats" hidden>
+              <div><strong id="post-count">0</strong><span>posts</span></div>
+              <i></i>
+              <div><strong id="date-count">0</strong><span>days saved</span></div>
+            </div>
+          </div>
+
+          <section id="dropzone" class="dropzone" aria-label="Import a BeReal export folder">
+            <div class="drop-icon">↥</div>
+            <div class="drop-copy">
+              <strong>Drop your BeReal export folder here</strong>
+              <span>Choose the unzipped folder that contains <code>posts.json</code> and <code>Photos/</code>.</span>
+            </div>
+            <div class="import-actions">
+              <button type="button" class="button button-dark" id="folder-action">Choose folder</button>
+            </div>
+            <input id="folder-picker" class="folder-picker-input" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+          </section>
+          <div id="import-status" class="import-status" role="status" aria-live="polite"></div>
+
+          <section id="calendar-section" class="calendar-section" hidden>
+            <div class="calendar-toolbar">
+              <div class="date-controls">
+                <button class="icon-button" id="previous-period" aria-label="Previous period" type="button">‹</button>
+                <button class="icon-button" id="next-period" aria-label="Next period" type="button">›</button>
+                <h2 id="period-title"></h2>
+                <button class="button button-light today-button" id="go-today" type="button">Today</button>
+              </div>
+              <div class="view-switcher" role="group" aria-label="Calendar view">
+                <button type="button" data-view="feed">Feed</button>
+                <button type="button" data-view="realmojis">RealMojis</button>
+                <button type="button" data-view="day">Day</button>
+                <button type="button" data-view="week">Week</button>
+                <button type="button" data-view="month" class="selected">Month</button>
+                <button type="button" data-view="year">Year</button>
+              </div>
+            </div>
+            <label id="feed-group-control" class="feed-group-control" hidden>
+              <span>Feed grouping</span>
+              <select id="feed-grouping">
+                <option value="day">By day</option>
+                <option value="year">By year</option>
+              </select>
+            </label>
+            <div id="calendar-content"></div>
+          </section>
+
+          <section id="welcome" class="welcome">
+            <div class="welcome-card">
+              <h2>A way to view your BeReal data dump</h2>
+              <p>Bring in your BeReal data export to browse every post, both cameras, captions, comments, and reactions by date.</p>
+              <div class="welcome-steps">
+                <div><span>01</span><p>Unzip your BeReal export</p></div>
+                <div><span>02</span><p>Choose the export folder</p></div>
+                <div><span>03</span><p>Wander through your days</p></div>
+              </div>
+              <button type="button" class="button button-dark" data-action="import">Choose your folder</button>
+            </div>
+          </section>
+          <footer class="page-footer"><span>Made for remembering.</span><span>Nothing is uploaded. Your archive stays in this browser.</span></footer>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="photo-dialog" class="photo-dialog" aria-label="Photo viewer">
+      <button class="dialog-close" id="close-dialog" type="button" aria-label="Close photo viewer">×</button>
+      <div id="dialog-content"></div>
+    </dialog>
+    <dialog id="metadata-confirm-dialog" class="metadata-confirm-dialog" aria-labelledby="metadata-confirm-title">
+      <h2 id="metadata-confirm-title">Update original photo metadata?</h2>
+      <p id="metadata-confirm-message"></p>
+      <form method="dialog" class="metadata-confirm-actions">
+        <button type="submit" class="button button-light" value="cancel">Cancel</button>
+        <button type="submit" class="button button-dark" value="update">Update originals</button>
+      </form>
+    </dialog>
+    <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+      <form method="dialog" class="settings-close-form">
+        <button type="submit" class="settings-close" aria-label="Close settings">×</button>
+      </form>
+      <h2 id="settings-title">Settings</h2>
+      <section class="settings-group" aria-labelledby="settings-storage-title">
+        <h3 id="settings-storage-title">Privacy &amp; storage</h3>
+        <label class="setting-row" for="remember-archive">
+          <span>
+            <strong>Remember this archive on this device</strong>
+            <small>Keep a local copy so it can be restored after refresh. Photos stay in this browser and are never uploaded.</small>
+          </span>
+          <input id="remember-archive" type="checkbox">
+        </label>
+        <p id="settings-status" class="settings-status" role="status" aria-live="polite"></p>
+      </section>
+    </dialog>
+    <button id="back-to-top" class="back-to-top" type="button" aria-label="Back to top" title="Back to top" hidden>↑</button>
+    <script src="app.js"></script>
+  </body>
+</html>
