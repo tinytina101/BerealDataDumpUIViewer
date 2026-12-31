@@ -229,7 +229,8 @@
     const date = timestamp(entry);
     const primary = mediaPath(firstValue(entry.primary, entry.backImage, entry.back, entry.rearImage, ""));
     const secondary = mediaPath(firstValue(entry.secondary, entry.frontImage, entry.front, entry.selfieImage, ""));
-    return `${date ? date.toISOString() : ""}|${primary}|${secondary}`;
+    const video = mediaPath(firstValue(entry.btsMedia, entry.behindTheScenes, ""));
+    return `${date ? date.toISOString() : ""}|${primary}|${secondary}|${video}`;
   }
 
   function normalizePosts(entries, resolveFile) {
@@ -244,8 +245,14 @@
       seen.add(signature);
       const primary = firstValue(raw.primary, raw.backImage, raw.back, raw.rearImage, null);
       const secondary = firstValue(raw.secondary, raw.frontImage, raw.front, raw.selfieImage, null);
+      const btsMedia = firstValue(raw.btsMedia, raw.behindTheScenes, null);
       const primaryPath = mediaPath(primary);
       const secondaryPath = mediaPath(secondary);
+      const behindTheScenesPath = mediaPath(btsMedia);
+      const isBehindTheScenesVideo = Boolean(btsMedia && (
+        /video/i.test(firstValue(btsMedia.mediaType, btsMedia.mimeType, "")) ||
+        /\.mp4(?:$|[?#])/i.test(behindTheScenesPath)
+      ));
       const primaryFile = /^(https?:|data:|blob:)/i.test(primaryPath) ? null : resolveFile(primaryPath);
       const secondaryFile = /^(https?:|data:|blob:)/i.test(secondaryPath) ? null : resolveFile(secondaryPath);
       const inlineComments = Array.isArray(raw.comments) ? raw.comments : [];
@@ -255,6 +262,8 @@
         date,
         primary: mediaUrl(primary, resolveFile),
         secondary: mediaUrl(secondary, resolveFile),
+        behindTheScenes: isBehindTheScenesVideo ? mediaUrl(btsMedia, resolveFile) : "",
+        behindTheScenesPath: isBehindTheScenesVideo ? behindTheScenesPath : "",
         primaryPath,
         secondaryPath,
         primaryFile,
@@ -867,8 +876,14 @@
     const imageButton = (url, label) => url
       ? `<button type="button" class="photo-button" data-post-index="${index}" data-date="${dateKey(post.date)}" aria-label="View original ${label} photo"><img src="${escapeHtml(url)}" alt="${label} camera photo" loading="lazy"><span class="camera-label">${label}</span></button>`
       : `<div class="photo-button"><div class="missing-photo">${label} photo not found in export</div><span class="camera-label">${label}</span></div>`;
+    const behindTheScenes = post.behindTheScenes
+      ? `<div class="post-video"><span class="post-video-label">Behind the scenes</span><video controls preload="metadata" playsinline src="${escapeHtml(post.behindTheScenes)}" aria-label="BeReal behind-the-scenes video"></video></div>`
+      : (post.behindTheScenesPath
+        ? `<div class="post-video-missing">Behind-the-scenes video not found in export</div>`
+        : "");
     return `<article class="post-card">
       <div class="post-media">${imageButton(post.primary, "Back")}${imageButton(post.secondary, "Front")}</div>
+      ${behindTheScenes}
       <div class="post-details">
         <div class="post-detail-head"><span class="post-time">${formatDate(post.date, { hour: "numeric", minute: "2-digit" })}</span>${post.late ? `<span class="late-badge">Posted late</span>` : ""}</div>
         ${post.caption ? `<p class="post-caption">${escapeHtml(post.caption)}</p>` : ""}

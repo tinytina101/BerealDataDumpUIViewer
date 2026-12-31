@@ -37,3 +37,4 @@ No build step, backend, or package installation is required. The page uses Googl
 - Media that is absent from the chosen folder or has an ambiguous filename is left unlinked rather than guessed.
 - Selecting a post photo opens the original image in a large viewer; a single-camera photo is centered and enlarged.
 - The photo viewer can download each original camera image with embedded EXIF capture date/time (UTC, from the BeReal timestamp) and GPS coordinates when valid coordinates are present. JPEG, WebP, and PNG are supported; captions are also written as the image description. Downloaded copies use `beReal_YYYY-MM-DD_NN_back/front.ext`, where `NN` is that day's post order, so multiple posts on one day have distinct filenames and each post's front/back pair shares its number.
+- BeReal `btsMedia` video references, including MP4 files, are shown with an inline player on the associated post. Videos are not changed by the photo metadata tools.

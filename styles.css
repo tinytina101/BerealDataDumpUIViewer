@@ -152,6 +152,10 @@ code { background: #f1efea; border-radius: 3px; padding: 1px 4px; font-size: 10p
 .photo-button:hover img { transform: scale(1.015); }
 .camera-label { position: absolute; left: 9px; top: 9px; padding: 4px 7px; border-radius: 4px; background: #282722b8; color: white; font-size: 9px; }
 .missing-photo { height: 100%; min-height: 170px; display: grid; place-items: center; color: #aaa69d; font-size: 11px; }
+.post-video { padding: 12px 15px 0; }
+.post-video-label { display: block; margin-bottom: 6px; color: #77746c; font-size: 10px; font-weight: 600; }
+.post-video video { display: block; width: 100%; max-height: 430px; border-radius: 4px; background: #171714; }
+.post-video-missing { padding: 12px 15px 0; color: #a14636; font-size: 11px; }
 .post-details { padding: 13px 15px 14px; }
 .post-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
 .post-time { color: #99968d; font-size: 10px; }
