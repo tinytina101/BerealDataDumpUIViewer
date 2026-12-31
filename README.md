@@ -10,6 +10,8 @@ A static, client-side viewer for an unzipped BeReal data export. The app reads y
 
 The folder should include `posts.json` or `memories.json`. The app also reads `user.json`, `comments.json`, and `realmojis.json` when present. A full name in `user.json` is used for the “Hi [name]” greeting; if no full name is available, the app says “Hi there.” Photos are matched by the paths in the metadata; posts, memories, and comments are joined by IDs when the export provides them. Dated RealMoji activity is shown in the corresponding day view, including reactions to posts that are not in your own-post archive.
 
+See [EXPORT_STRUCTURE.md](./EXPORT_STRUCTURE.md) for the expected folder layout and details on how each export file is used.
+
 ## Publish with GitHub Pages
 
 1. Create a GitHub repository and add `index.html`, `styles.css`, `app.js`, and this README to its root.
