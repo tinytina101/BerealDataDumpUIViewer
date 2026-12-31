@@ -29,6 +29,7 @@ No build step, backend, or package installation is required. The page uses Googl
 ## Notes
 
 - The Settings gear can optionally remember the imported archive between refreshes. The preference is stored in `localStorage`; the photo and JSON files are stored locally in IndexedDB because browser `localStorage` cannot safely hold photo files. Turning the setting off deletes the saved archive. Browser storage limits may prevent saving very large exports.
+- The **Clear** button beside the folder action unloads the imported archive and removes its remembered browser copy immediately. It does not modify the original export folder.
 - Dates are displayed in the browser’s local timezone, using the export capture timestamp (`takenAt` or `takenTime`).
 - Folder import uses the browser’s directory picker and drag-and-drop directory support. ZIP files are not extracted by this version; unzip the archive first.
 - The folder button uses the standard folder selector to import and display the archive. In supported secure Chromium browsers it then becomes **Select folder to update originals**; choose the same export folder again, then confirm in the app before writing capture time and available GPS metadata into matched original back/front photos. Progress and a completion/failure summary appear below the import area. Make a backup first. Other browsers can use the per-photo download buttons to create metadata-tagged copies without changing the export.

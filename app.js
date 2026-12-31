@@ -1243,6 +1243,73 @@
     }
   }
 
+  async function clearImportedArchive() {
+    const errors = [];
+    setSettingsStatus("Clearing imported data from this browser…");
+    if (state.rememberArchive || window.indexedDB) {
+      try {
+        await clearArchiveLocally();
+      } catch (error) {
+        errors.push(`The saved archive could not be removed: ${error.message || "browser storage failed"}.`);
+      }
+    }
+
+    state.rememberArchive = false;
+    byId("remember-archive").checked = false;
+    try {
+      persistSettings();
+    } catch (error) {
+      errors.push(`The remember setting could not be updated: ${error.message || "local storage is unavailable"}.`);
+    }
+
+    if (state.feedObserver) {
+      state.feedObserver.disconnect();
+      state.feedObserver = null;
+    }
+    state.objectUrls.forEach((url) => URL.revokeObjectURL(url));
+    state.urls = new Map();
+    state.objectUrls = [];
+    state.posts = [];
+    state.reactions = [];
+    state.comments = [];
+    state.importedFiles = [];
+    state.current = new Date();
+    state.view = "month";
+    state.feedShown = 8;
+    updateGreeting("");
+
+    picker.value = "";
+    byId("folder-action").dataset.mode = "import";
+    byId("folder-action").textContent = "Choose folder";
+    byId("folder-action").disabled = false;
+    byId("clear-archive").hidden = true;
+    byId("calendar-section").hidden = true;
+    byId("calendar-content").innerHTML = "";
+    byId("welcome").hidden = false;
+    byId("archive-stats").hidden = true;
+    byId("post-count").textContent = "0";
+    byId("date-count").textContent = "0";
+    byId("dropzone").classList.remove("compact-dropzone");
+    document.querySelectorAll(".nav-item").forEach((item) => {
+      item.classList.toggle("active", item.dataset.action === "today");
+    });
+    updateArchiveYears();
+
+    if (errors.length) {
+      const message = `Imported data was cleared from the current view. Storage cleanup issue: ${errors.join(" ")}`;
+      showError(message);
+      setSettingsStatus(message, "error");
+      return;
+    }
+
+    const message = "Imported data was cleared from this view and this browser.";
+    const status = byId("import-status");
+    status.textContent = message;
+    status.classList.remove("working", "error");
+    status.classList.add("success");
+    setSettingsStatus(message, "success");
+  }
+
   async function restoreRememberedArchive() {
     byId("import-status").classList.remove("error", "success");
     byId("import-status").classList.add("working");
@@ -1350,6 +1417,7 @@
           ? "Select folder to update originals"
           : "Choose folder";
       byId("folder-action").disabled = false;
+      byId("clear-archive").hidden = false;
       state.current = new Date(posts[posts.length - 1].date);
       state.view = "month";
       state.feedShown = 8;
@@ -1598,41 +1666,103 @@
   function readEntry(entry) {
     return new Promise((resolve, reject) => {
       if (entry.isFile) {
-        entry.file(resolve, reject);
+        entry.file((file) => resolve([{
+          file,
+          path: String(entry.fullPath || file.name).replace(/^\/+/, ""),
+        }]), reject);
         return;
       }
       if (!entry.isDirectory) { resolve([]); return; }
       const reader = entry.createReader();
       const allEntries = [];
-      const readBatch = () => reader.readEntries(async (batch) => {
-        if (!batch.length) {
-          try {
-            const nested = await Promise.all(allEntries.map(readEntry));
-            resolve(nested.flat());
-          } catch (error) { reject(error); }
-          return;
-        }
-        allEntries.push(...batch);
-        readBatch();
-      }, reject);
+      const readBatch = () => {
+        try {
+          reader.readEntries(async (batch) => {
+            if (!batch.length) {
+              try {
+                const nested = await Promise.all(allEntries.map(readEntry));
+                resolve(nested.flat());
+              } catch (error) { reject(error); }
+              return;
+            }
+            allEntries.push(...batch);
+            readBatch();
+          }, reject);
+        } catch (error) { reject(error); }
+      };
       readBatch();
     });
+  }
+
+  async function readDroppedHandle(handle, parentPath = "") {
+    const path = parentPath ? `${parentPath}/${handle.name}` : handle.name;
+    if (handle.kind === "file") return [{ file: await handle.getFile(), path }];
+    const files = [];
+    for await (const [, child] of handle.entries()) {
+      files.push(...await readDroppedHandle(child, path));
+    }
+    return files;
+  }
+
+  async function readDroppedItems(dataTransfer) {
+    const files = [];
+    const pathsByFile = new Map();
+    const errors = [];
+    const items = Array.from(dataTransfer.items || []);
+    for (const item of items) {
+      if (item.kind && item.kind !== "file") continue;
+      let records = null;
+      let itemError = null;
+      if (typeof item.getAsFileSystemHandle === "function") {
+        try {
+          const handle = await item.getAsFileSystemHandle();
+          if (handle) records = await readDroppedHandle(handle);
+        } catch (error) {
+          itemError = error;
+        }
+      }
+      if (!records) {
+        const entry = item.webkitGetAsEntry && item.webkitGetAsEntry();
+        if (entry) {
+          try {
+            records = await readEntry(entry);
+          } catch (error) {
+            itemError = error;
+          }
+        }
+      }
+      if (records) {
+        for (const record of records) {
+          files.push(record.file);
+          pathsByFile.set(record.file, record.path);
+        }
+      } else {
+        const file = item.getAsFile && item.getAsFile();
+        if (file) files.push(file);
+        else if (itemError) errors.push(itemError);
+      }
+    }
+    if (errors.length) {
+      const fallbackFiles = Array.from(dataTransfer.files || []);
+      if (fallbackFiles.length) return { files: fallbackFiles, pathsByFile: new Map() };
+      throw errors[0];
+    }
+    if (!files.length) return { files: Array.from(dataTransfer.files || []), pathsByFile: new Map() };
+    return { files, pathsByFile };
   }
 
   dropzone.addEventListener("drop", async (event) => {
     event.preventDefault();
     dropzone.classList.remove("drag-over");
-    const items = Array.from(event.dataTransfer.items || []);
-    const entries = items.map((item) => item.webkitGetAsEntry && item.webkitGetAsEntry()).filter(Boolean);
     try {
-      if (entries.length) {
-        const nested = await Promise.all(entries.map(readEntry));
-        await importFiles(nested.flat());
-      } else {
-        await importFiles(event.dataTransfer.files);
+      const dropped = await readDroppedItems(event.dataTransfer);
+      if (!dropped.files.length) {
+        showError("No readable files were found in the dropped item. Try choosing the unzipped folder with the folder button.");
+        return;
       }
+      await importFiles(dropped.files, new Map(), dropped.pathsByFile);
     } catch (error) {
-      showError(error.message || "Could not read that folder. Try choosing it with the folder button.");
+      showError(`Could not read the dropped item: ${error.message || "file access failed"}. Try choosing the unzipped folder with the folder button.`);
     }
   });
 
@@ -1641,6 +1771,7 @@
     button.addEventListener("click", () => settingsDialog.showModal());
   });
   byId("remember-archive").addEventListener("change", handleRememberArchiveChange);
+  byId("clear-archive").addEventListener("click", clearImportedArchive);
   settingsDialog.addEventListener("click", (event) => {
     if (event.target === settingsDialog) settingsDialog.close();
   });
