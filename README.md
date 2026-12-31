@@ -4,6 +4,9 @@ Access it: https://tinytina101.github.io/BerealDataDumpUIViewer/
 
 A static, client-side viewer for an unzipped BeReal data export. The app reads your selected folder in the browser; it has no backend and does not upload photos or JSON.
 
+> [!NOTE]
+> Personal creation to view my data. Cause how else am I going to view the data dump of files:)
+
 ## Use
 
 1. Download your BeReal data export and unzip it on your device.
